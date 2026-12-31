@@ -21,6 +21,7 @@ import {
 import { stopPlayerHotkeys } from "./player/hotkeys";
 import { thumbRect } from "./analyzer/snippets";
 import { convertSecondsToTimecode } from "./utils/misc";
+import { isMomentsFile, pickVideo } from "./utils/pickVideo";
 import type { SnippetOutMsg, SnippetReq } from "./analyzer/snippetWorker";
 import VideoPlayer, { PLAYBACK_LEAD } from "./player/VideoPlayer";
 import MomentsSidebar from "./MomentsSidebar";
@@ -51,8 +52,6 @@ const SNIPPETS = QUERY.get("snippets") === "1";
 const FORCE_CPU = QUERY.get("cpu") === "1";
 // In-memory cap for stored analyzer frames (~25 KB each => ~150 MB worst case).
 const MAX_DEBUG_FRAMES = 6000;
-
-const isVideoFile = (f: File) => f.type.startsWith("video/") || /\.(mp4|webm|mkv)$/i.test(f.name);
 
 type DebugFrame = { t: number; blob: Blob; boxes: Box[] };
 // One completed analysis run, for comparing the cost of the debug instrumentation.
@@ -485,7 +484,13 @@ export default function App() {
   // A sidecar that fails any check degrades to a normal analysis with the reason shown;
   // a wrong file must never mean a broken player.
   function loadFiles(files: File[]) {
-    const video = files.find(isVideoFile);
+    const video = pickVideo(files, canDrop);
+    if (!video && files.length > 0 && !files.some(isMomentsFile)) {
+      // Only reachable with a video open (see pickVideo). Said out loud, because a pick that
+      // does nothing without a word is the bug this replaced.
+      setNotice(`${files[0].name} doesn't look like a video, so nothing changed.`);
+      return;
+    }
     // A new video replaces the open one. Mid-analysis that costs the viewer every minute the
     // analysis has run, so it asks first; otherwise the pick itself was the decision.
     if (video && fileRef.current && !done && error === null) {
@@ -496,8 +501,8 @@ export default function App() {
   }
 
   function loadFilesNow(files: File[]) {
-    const video = files.find(isVideoFile);
-    const sidecar = files.find((f) => /\.json$/i.test(f.name));
+    const video = pickVideo(files, canDrop);
+    const sidecar = files.find(isMomentsFile);
     if (!video) {
       if (!sidecar) return;
       // A sidecar alone, with a video already open: the common case is realising mid-analysis
@@ -505,7 +510,8 @@ export default function App() {
       // asked the viewer to throw away what they were watching to save time, which is not a
       // trade anyone would take. It applies to what is already loaded instead — after a
       // confirm, because it discards an analysis the viewer may have waited on.
-      const current = fileRef.current;
+      // After a fatal error the ref still holds the file that failed, which is not open.
+      const current = canDrop ? fileRef.current : null;
       if (!current) {
         setError("That's a moments file. Drop it together with its video — the file holds coordinates, not the lecture.");
         return;
@@ -563,7 +569,7 @@ export default function App() {
       framesBytesRef.current = 0;
       snipDoneRef.current = new Set();
       setXRealtime(0); setFramesCount(0); setViewIdx(-1);
-      setError(null); setErrorDismissed(false); setCurrMoment(null);
+      setError(null); setErrorDismissed(false); setNotice(null); setCurrMoment(null);
       setThumbs((old) => { old.forEach((u) => URL.revokeObjectURL(u)); return new Map(); });
       setCurrentTime(0);
       setFileName(video.name);
@@ -924,7 +930,7 @@ export default function App() {
         </div>
       )}
       <ConfirmSwitch
-        next={pendingSwitch?.find(isVideoFile)?.name ?? null}
+        next={pendingSwitch ? (pickVideo(pendingSwitch, canDrop)?.name ?? null) : null}
         current={fileName}
         onCancel={() => setPendingSwitch(null)}
         onConfirm={() => { if (pendingSwitch) loadFilesNow(pendingSwitch); setPendingSwitch(null); }}
