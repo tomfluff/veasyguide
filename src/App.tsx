@@ -569,7 +569,7 @@ export default function App() {
       framesBytesRef.current = 0;
       snipDoneRef.current = new Set();
       setXRealtime(0); setFramesCount(0); setViewIdx(-1);
-      setError(null); setErrorDismissed(false); setCurrMoment(null);
+      setError(null); setErrorDismissed(false); setNotice(null); setCurrMoment(null);
       setThumbs((old) => { old.forEach((u) => URL.revokeObjectURL(u)); return new Map(); });
       setCurrentTime(0);
       setFileName(video.name);
