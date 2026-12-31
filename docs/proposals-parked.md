@@ -27,6 +27,41 @@ analyzer split into a reusable package — a build/packaging project, not an app
 honest redesign that FITS the promises is the moments **sidecar** (chosen feature F3): the
 creator hosts a tiny JSON next to their video; the video still never moves.
 
+**Revisited 2026-12-31: tested, and parked again.** The idea came back as a highlight and zoom
+layer over the embedded player. It works, but the owner parked it because moments cannot be
+known ahead of playback: the page cannot read what the embedded player has loaded, only what is
+drawn on screen. Seeing moments early needs a moments file somebody made before. Nothing was
+built. What the scratch tests showed, all in headless browsers:
+
+- **The layer works on a real YouTube embed** (Chromium 158). The highlight box, a CSS zoom and
+  control through the IFrame API all worked, and the player's clock was steady to 2 ms. The box
+  and the zoom also drew correctly over a cross-origin player in Firefox 146 and WebKit 26,
+  tested on a local page. An invert filter on the box worked only in Chromium.
+- **Live detection works through tab sharing,** using `getDisplayMedia` with Element Capture,
+  which Firefox and WebKit do not have. On a local 40-second clip in a cross-origin player it
+  found 6 of the 7 moments that file analysis finds, with no extras, and our overlay stayed out
+  of the capture.
+- **Captions are detected as moments.** On YouTube, at least 4 of 12 detections in 25 seconds
+  were captions changing. That area would have to be ignored.
+- **Zooming the player spoils the capture:** 35% of its pixels changed. Zooming a copy of the
+  captured picture instead left the capture unchanged.
+- **A browser extension could read the video element directly.** On a local 60-second clip played
+  through Media Source Extensions, that found 7 of 9 moments, at both 1x and 2x speed. It was
+  not tested on YouTube, and it is a second product to maintain.
+- **Plain links to video files work** where the host allows cross-origin reads, using
+  Mediabunny's `UrlSource`. A 39-minute Wikimedia lecture gave its first moment after 4.4
+  seconds and ran at 7x real time. Internet Archive download links failed, because the server
+  they redirect to does not send the cross-origin header.
+
+**What still stands in the way:** YouTube's
+[Required Minimum Functionality](https://developers.google.com/youtube/terms/required-minimum-functionality)
+bans overlays on any part of the embedded player, so a public release would need YouTube's
+approval. YouTube's and Vimeo's terms both forbid downloading without permission. Loading any
+embed also tells that site who is watching, which the app's privacy text would have to say.
+
+**If it is reopened:** start from the web layer plus moments files. Not an extension, and not
+downloading.
+
 ## Excluded from the five for cost/risk — not for architecture
 
 ### Parked-pen detection (the hover-point) — Dr. Tanaka (instructor, his #4)

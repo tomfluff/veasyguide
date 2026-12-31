@@ -4,6 +4,25 @@ Deferred work, with enough context to pick it up cold. Newest first.
 
 ---
 
+## Three narrow file-picking cases
+
+**What:** Three cases `utils/pickVideo.ts` still gets wrong. (1) Several unknown files picked
+together, such as `notes.txt` and `lecture.bin`: only the first is tried, so the real video is
+never reached. (2) A video named `something.json` is always read as a moments file. (3) A corrupt
+video with an unusual extension, dropped with a moments file of the same byte size: the moments
+load, playback fails, and the app shows no error.
+
+**Why:** Found by Codex while reviewing PR #6 and rated low. Each needs an unlikely mix of files,
+and none can lose a video that is already open.
+
+**Context:** For (1), try the unknown files in turn, or skip those whose type is plainly not
+video. For (3), have the player report a media error, which would help any video that fails to
+play, not only this case.
+
+**Blocked by:** nothing.
+
+---
+
 ## Arrow keys in the segmented choices
 
 **What:** Make every segmented choice in the app (the `Choice` pattern: the Appearance sheet's

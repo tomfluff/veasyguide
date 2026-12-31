@@ -44,6 +44,15 @@ YouTube's own player and shares that tab. Playback stays inside YouTube's player
 not "accessing content by other means" — the user is sharing their own screen. Clunky UX
 (permission prompt, analysis runs at playback speed) and not built.
 
+**Correction (2026-12-31).** Two claims in the Why are wrong. An embedded YouTube player *can*
+be magnified: a CSS transform on the iframe zooms it, and a highlight box drawn above it lands
+where it should, both checked on a real embed driven through YouTube's IFrame API. And pulling
+the stream is not the only way to the pixels: the tab-capture option above works in desktop
+Chrome, where Element Capture can keep the player and leave our own overlay out. The decision
+stands for other reasons: live capture knows nothing ahead of playback, and YouTube's rules ban
+overlays on its embedded player. The measurements are in
+[proposals-parked.md](proposals-parked.md), under Paste-a-link ingestion.
+
 ---
 
 ## D3 — Pure TypeScript pipeline, no OpenCV.js
